@@ -38,6 +38,7 @@ typedef struct {
 
 typedef struct {
     int positions[3];
+    bool last_pulse;
 } PfSensor;
 
 uint32_t pf_mix(uint32_t value);

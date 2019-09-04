@@ -90,18 +90,20 @@ bool pf_observe(PfConfig config, const PfState *state, PfSensor *sensor) {
     unsigned tick = state->tick;
     sensor->positions[tick % 3] = state->y;
     if (tick == 0) {
-        return pf_policy(state->y, 0, config.mode);
+        sensor->last_pulse = pf_policy(state->y, 0, config.mode);
+        return sensor->last_pulse;
     }
     unsigned observed = config.delayed && tick >= 2 ? tick - 1 : tick;
     int y = sensor->positions[observed % 3];
     int velocity = y - sensor->positions[(observed - 1) % 3];
     if (observed != tick) {
         /* The current velocity follows from the previous applied control. */
-        velocity = state->velocity;
+        velocity = pf_velocity(velocity, config.gravity, sensor->last_pulse);
         int noise = (int)(pf_mix(tick ^ UINT32_C(0xb9b33a8d)) % 7) - 3;
         y += velocity + noise;
     }
-    return pf_policy(y, velocity, config.mode);
+    sensor->last_pulse = pf_policy(y, velocity, config.mode);
+    return sensor->last_pulse;
 }
 
 void pf_step(PfConfig config, PfState *state, bool pulse) {
