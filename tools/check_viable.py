@@ -42,30 +42,28 @@ def check(document):
                 expected.add((pulse, *next_state))
             require(len(edges) == len(expected) and {tuple(edge) for edge in edges} == expected,
                     "incorrect predecessor action")
-        layer = {(310, 0)}
-        chunk_edge = None
-        # Intersects the pickup by phase 100 even at scroll 6. At scroll 8
-        # the first possible pickup begins after phase 70.
-        for phase in range(129):
-            if 70 <= phase <= 103 and mode == "collect":
-                require(all(318 <= y <= 382 for y, _ in layer), "pickup not guaranteed")
-            if mode == "avoid":
-                require(all(y < 316 for y, _ in layer), "avoidance enclosure fails")
-            if phase == 128:
-                chunk_edge = layer
-                break
-            layer = {(ny, nv) for state in layer for _, ny, nv in rows[state]}
-        # Compute the phase-0 inductive set including all future chunk boundaries.
-        start = chunk_edge | {(310, 0)}
+        start = {(310, 0)}
         boundary = set()
         while start != boundary:
             boundary = start
-            for phase in range(129):
-                if 70 <= phase <= 103 and mode == "collect":
-                    require(all(318 <= y <= 382 for y, _ in start), "later pickup may be missed")
-                if phase != 128:
-                    start = {(ny, nv) for state in start for _, ny, nv in rows[state]}
-            start = start | boundary
+            for _ in range(128):
+                start = {(ny, nv) for state in start for _, ny, nv in rows[state]}
+            start |= boundary
+        for speed in range(6, 9):
+            # Endpoint overlap suffices for contact. Sweeps can only add pickups.
+            first = (566 + speed - 1) // speed
+            last = 606 // speed
+            require(0 < first <= last < 128, "no progress or contact window")
+            if mode == "collect":
+                for cell_y in range(349, 352):
+                    missed = boundary
+                    for phase in range(1, last + 1):
+                        missed = {(y, v) for state in missed for _, y, v in rows[state]}
+                        if phase >= first:
+                            missed = {(y, v) for y, v in missed if abs(y - cell_y) > 33}
+                    require(not missed, f"pickup not guaranteed for {key} speed {speed}")
+            elif mode == "avoid":
+                require(all(y < 316 for y, _ in rows), "swept avoidance enclosure fails")
         clearance = min(min(y - 236, 404 - y) for y, _ in rows)
         summaries.append((key, len(rows), len(boundary), clearance))
     require(not case_keys, "missing cases")
