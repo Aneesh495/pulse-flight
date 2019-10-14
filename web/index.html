@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111313">
+  <meta name="description" content="Pilot an orbital survey craft, watch an autonomous controller, or inspect a deterministic flight replay.">
+  <title>Pulse Flight</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="flight.js" defer></script>
+  <script src="view.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> PULSE<span class="brand-tail">FLIGHT</span></a>
+      <span class="connection"><i></i> OFFLINE SIMULATOR</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="title-row">
+      <div><p class="section-label">FLIGHT OPERATIONS</p><h1>Orbital range</h1></div>
+      <div class="tabs" aria-label="Flight mode">
+        <button type="button" data-mode="pilot" aria-pressed="true">Pilot</button>
+        <button type="button" data-mode="agent" aria-pressed="false">Agent</button>
+        <button type="button" data-mode="replay" aria-pressed="false">Replay</button>
+      </div>
+    </div>
+    <div class="layout">
+      <section class="sim" aria-label="Flight simulator">
+        <div class="stage-bar">
+          <span class="range-name"><i aria-hidden="true"></i> SURVEY RANGE</span>
+          <span id="stage-status">STANDBY</span>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="range" width="960" height="640" aria-label="Orbital survey range"></canvas>
+          <div class="overlay" id="overlay">
+            <span class="overlay-label" id="overlay-label">FLIGHT CONTROL</span>
+            <h2 id="overlay-title">Ready for launch</h2>
+            <p id="overlay-copy">Pulse the thruster to clear the aperture.</p>
+            <button type="button" id="launch" class="primary">Launch <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="key-line"><kbd>SPACE</kbd> <span id="key-help">Pulse thruster</span></div>
+          <div class="control-buttons">
+            <button type="button" id="pause" disabled>Pause</button>
+            <button type="button" id="end" disabled>End flight</button>
+            <label class="rate-label">Speed <select id="rate" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+          </div>
+        </div>
+        <div class="seek" id="seek-row" hidden><label for="seek">Replay position</label><input id="seek" type="range" min="0" max="1" value="0"><output id="position">0 / 0</output></div>
+      </section>
+      <aside aria-label="Telemetry and course settings">
+        <section class="panel telemetry">
+          <h2>Telemetry <span class="instrument" aria-hidden="true">◫</span></h2>
+          <dl class="totals">
+            <div><dt>GATES CLEARED</dt><dd id="gates">00</dd></div>
+            <div><dt>CELLS</dt><dd id="cells">N/A</dd></div>
+          </dl>
+          <dl class="readings">
+            <div><dt>Flight time</dt><dd id="time">00:00.0</dd></div>
+            <div><dt>Vertical speed</dt><dd id="velocity">0 u/t</dd></div>
+            <div><dt>Observed altitude</dt><dd id="altitude">—</dd></div>
+            <div><dt>Action clearance</dt><dd id="clearance">—</dd></div>
+            <div><dt>Aperture center</dt><dd id="aperture">—</dd></div>
+          </dl>
+        </section>
+        <section class="panel settings">
+          <h2>Course setup</h2>
+          <fieldset id="course">
+            <label for="objective">Objective</label>
+            <select id="objective"><option value="transit">Transit</option><option value="collect">Collect cells</option><option value="avoid">Avoid cells</option></select>
+            <label class="spread" for="gravity">Gravity <output id="gravity-value">2 u/t²</output></label>
+            <input type="range" id="gravity" min="1" max="4" value="2">
+            <label class="spread" for="gap">Aperture width <output id="gap-value">220 u</output></label>
+            <input type="range" id="gap" min="60" max="150" value="110">
+            <div class="settings-grid">
+              <div><label for="seed">Seed</label><input type="number" id="seed" value="42" min="0" max="4294967295" step="1"></div>
+              <div><label for="sensor">Agent sensor</label><select id="sensor"><option value="delayed">Delayed</option><option value="exact">Exact</option></select></div>
+            </div>
+          </fieldset>
+          <p id="profile" class="profile"></p>
+        </section>
+        <section class="panel replay-panel">
+          <h2>Flight record</h2>
+          <div class="record-buttons">
+            <button type="button" id="import">Import</button>
+            <button type="button" id="export" disabled>Export</button>
+            <input id="replay-file" aria-label="Replay JSON file" type="file" accept=".json,application/json" hidden>
+          </div>
+          <p id="message" role="status" aria-live="polite"></p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
