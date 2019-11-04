@@ -1,7 +1,7 @@
 """Generate or independently verify frozen native workload bundles."""
 import argparse
 from contextlib import contextmanager
-from hashlib import sha256
+from hashlib import file_digest
 import json
 import os
 from pathlib import Path
@@ -18,7 +18,7 @@ from rules import Config, MODES, OUTCOME, Replay, mix
 ROOT = Path(__file__).resolve().parents[1]
 WORKLOADS = {"pilot": (36, 384), "arena": (12000, 960), "demo": (0, 3840)}
 KEYS = ("seed", "gravity", "gap", "scroll", "mode", "sensor")
-LIMIT = 32 * 1024 * 1024
+LIMIT = 64 * 1024 * 1024
 SCHEMA = "pulse-evidence-1"
 
 
@@ -35,7 +35,7 @@ def hashfile(path, limit=LIMIT):
     demand(path.is_file() and not path.is_symlink() and path.stat().st_size <= limit,
            f"invalid file size or kind: {path.name}")
     with path.open("rb") as stream:
-        return sha256(stream.read()).hexdigest()
+        return file_digest(stream, 'sha256').hexdigest()
 
 
 def write(path, document):
