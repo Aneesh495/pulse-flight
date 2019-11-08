@@ -5,7 +5,7 @@ PYTHON ?= python3
 BIN = build/pulse-flight
 NATIVE = native/flight.c native/flight.h
 
-.PHONY: bootstrap doctor build test check-dynamics demo bench arena soak acceptance verify viable docs release clean
+.PHONY: browser-test bootstrap doctor build test check-dynamics demo bench arena soak acceptance verify viable docs release clean
 bootstrap: doctor build
 
 doctor:
@@ -28,9 +28,13 @@ check-dynamics: build/test-flight $(BIN)
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
 
 test: check-dynamics viable
-	$(PYTHON) tools/evidence.py pilot $(BIN) build/pilot
-	$(PYTHON) tools/evidence.py verify build/pilot
-	$(PYTHON) tools/negative.py build/pilot
+	@stage=$$(mktemp -d build/test.XXXXXX) && \
+	$(PYTHON) tools/evidence.py pilot $(BIN) "$$stage/pilot" && \
+	$(PYTHON) tools/evidence.py verify "$$stage/pilot" && \
+	$(PYTHON) tools/negative.py "$$stage/pilot" && rm -r "$$stage"
+
+browser-test: demo
+	node tests/browser-flow.mjs "$(or $(BROWSER_OUTPUT),build/browser)" build/demo/demo.json
 
 viable:
 	mkdir -p build
@@ -38,8 +42,8 @@ viable:
 	$(PYTHON) tools/check_viable.py build/viability.json
 
 demo: build
-	$(PYTHON) tools/evidence.py demo $(BIN) build/demo
-	@echo "Open web/index.html and import build/demo/demo.json to reproduce the run."
+	$(PYTHON) tools/evidence.py demo $(BIN) "$(or $(DEMO_OUTPUT),build/demo)"
+	@echo "Open web/index.html and import $(or $(DEMO_OUTPUT),build/demo)/demo.json to reproduce the run."
 
 arena bench: build
 	$(PYTHON) tools/evidence.py arena $(BIN) evidence/arena
