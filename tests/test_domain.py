@@ -20,7 +20,7 @@ class DomainTests(unittest.TestCase):
     def test_scoring_is_suppressed_by_late_contact(self):
         cfg = Config(0, 2, 110, 6, "collect", "exact")
         self.assertEqual(contact(cfg, 310, 313, 103, (310, 0, 350)), (False, True, False))
-        self.assertEqual(contact(cfg, 310, 421, 103, (310, 0, 350)), (True, False, False))
+        self.assertEqual(contact(cfg, 414, 444, 103, (310, 0, 350)), (True, False, False))
 
     def test_proof_forgery(self):
         source = generate()

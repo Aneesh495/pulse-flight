@@ -61,7 +61,9 @@
     }[session.status];
     $("overlay").hidden = session.status === "running" || (replaying && hasReplay && session.status === "paused");
     const stateCopy = {
-      ready: replaying ? ["Load a flight record", "Import a Pulse Flight replay to inspect each pulse.", "Import replay"]
+      ready: replaying ? (hasReplay
+        ? ["Replay ready", "Play the verified flight or move the playhead.", "Play replay"]
+        : ["Load a flight record", "Import a Pulse Flight replay to inspect each pulse.", "Import replay"])
         : session.mode === "agent" ? ["Agent on standby", "Watch the controller read the visible craft marker and fire pulses.", "Watch agent"]
         : ["Ready for launch", "Pulse the thruster to clear the aperture.", "Launch"],
       paused: ["Flight paused", "Resuming will continue a segmented flight.", "Resume"],
@@ -248,7 +250,11 @@
     }
     try {
       if (file.size > 160000) throw new Error("Replay exceeds the file size limit.");
-      session.replay = Flight.importReplay(JSON.parse(await file.text()));
+      const replay = Flight.importReplay(JSON.parse(await file.text()));
+      if (["running", "paused"].includes(session.status) && session.mode !== "replay") {
+        throw new Error("End the current flight before importing a replay.");
+      }
+      session.replay = replay;
       select("replay");
       reset();
       session.cfg = session.replay.config;

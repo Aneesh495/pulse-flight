@@ -26,7 +26,7 @@ static void swept_oracle(void) {
         }
     }
     assert(pf_intersects(-2, 2, 4, -4, -1, 1, -1, 1));
-    assert(!pf_intersects(-2, 2, 4, 0, -1, 1, -1, 1));
+    assert(!pf_intersects(-2, 2, 4, 1, -1, 1, -1, 1));
 }
 
 static void rules(void) {
