@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {spawn, spawnSync} from "node:child_process";
 import {access, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
 import {setTimeout as delay} from "node:timers/promises";
 import {fileURLToPath, pathToFileURL} from "node:url";
 
@@ -21,11 +22,13 @@ for (const candidate of candidates) {
 }
 assert(executable, "Set CHROME to the path of a Chromium executable");
 await mkdir(output, {recursive: true});
-const profile = await mkdtemp(path.join(output, ".chrome-"));
+const profile = await mkdtemp(path.join(os.tmpdir(), "pulse-chrome-"));
 const child = spawn(executable, ["--headless=new", "--remote-debugging-port=0",
   "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
   "--disable-component-update", "--disable-sync", "--no-proxy-server",
-  "--user-data-dir=" + profile, "about:blank"], {stdio: "ignore"});
+  "--user-data-dir=" + profile, "about:blank"], {stdio: ["ignore", "ignore", "pipe"]});
+let chromeLog = "";
+child.stderr.on("data", data => { chromeLog = (chromeLog + data).slice(-8192); });
 let socket;
 const steps = [];
 const errors = [];
@@ -211,6 +214,9 @@ try {
     demo_source: bad.source, steps, external_requests: [], runtime_errors: []
   }, null, 2) + "\n");
   for (const step of steps) console.log(step);
+} catch (error) {
+  console.error(chromeLog);
+  throw error;
 } finally {
   socket?.close();
   child.kill("SIGTERM");
