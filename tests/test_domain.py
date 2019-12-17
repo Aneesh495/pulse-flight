@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from check_viable import check
 from rules import Config, Replay, contact, vertical_extents
 from viable import exact, generate
+from tactics import velocity_bins, witnesses
 
 
 class DomainTests(unittest.TestCase):
@@ -43,6 +44,30 @@ class DomainTests(unittest.TestCase):
         self.assertEqual(actual["witness"]["score"], 0)
         impossible = exact(cfg, {(310, 0, False)}, 7, "transit", {(8, 0)})
         self.assertIsNone(impossible["witness"])
+
+    def test_velocity_bins_enclose_every_integer_transition(self):
+        for gravity, width in itertools.product(range(1, 5), (1, 3, 4, 8, 16)):
+            bins = velocity_bins(gravity, width)
+            for speed in range(-12, 17):
+                for pulse in (0, 1):
+                    new = -12 if pulse else min(16, speed + gravity)
+                    self.assertTrue(any(
+                        pair["before_bin"] <= speed < pair["before_bin"] + width
+                        and pair["pulse"] == pulse
+                        and pair["after_bin"] <= new < pair["after_bin"] + width
+                        and pair["displacement"][0] <= new <= pair["displacement"][1]
+                        for pair in bins
+                    ))
+
+    def test_explicit_infeasibility_witnesses(self):
+        evidence = witnesses()
+        self.assertEqual(evidence["closed_aperture"]["strict_center_interval"], [320, 320])
+        speeds = evidence["closing_time"]["by_speed"]
+        self.assertTrue(speeds[6]["legal_altitudes"])
+        self.assertFalse(speeds[8]["legal_altitudes"])
+        survive = evidence["forced_pickup"]["survivable_center_interval"]
+        pickup = evidence["forced_pickup"]["contact_center_interval"]
+        self.assertTrue(pickup[0] < survive[0] < survive[1] < pickup[1])
 
 
 if __name__ == "__main__":
