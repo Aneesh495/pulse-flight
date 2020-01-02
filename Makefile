@@ -61,7 +61,7 @@ verify:
 docs:
 	$(PYTHON) tools/render_docs.py
 
-release: test docs
+release: test docs demo
 	$(PYTHON) tools/package.py
 
 clean:
