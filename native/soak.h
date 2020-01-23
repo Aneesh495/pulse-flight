@@ -12,7 +12,8 @@ typedef struct {
 } PfClock;
 
 bool pf_clock_open(PfClock *clock, const char *path);
-bool pf_clock_step(PfClock *clock, unsigned tick, bool pulse);
+bool pf_clock_wait(const PfClock *clock, unsigned tick);
+bool pf_clock_record(PfClock *clock, unsigned tick, bool pulse);
 bool pf_clock_close(PfClock *clock);
 
 #endif

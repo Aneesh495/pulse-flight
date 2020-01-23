@@ -58,13 +58,17 @@ static Result fly(PfConfig config, unsigned ticks, const char *path, bool realti
     PfSensor sensor = {0};
     for (unsigned tick = 0; tick < ticks && result.state.cause == PF_ALIVE; ++tick) {
         bool pulse = pf_observe(config, &result.state, &sensor);
-        if ((realtime && !pf_clock_step(&result.clock, tick + 1, pulse)) ||
+        if ((realtime && !pf_clock_wait(&result.clock, tick + 1)) ||
             (stream && fputc(pulse ? '1' : '0', stream) == EOF)) {
             result.success = false;
             break;
         }
         pf_step(config, &result.state, pulse);
         result.digest = step_digest(result.digest, result.state, pulse);
+        if (realtime && !pf_clock_record(&result.clock, tick + 1, pulse)) {
+            result.success = false;
+            break;
+        }
     }
     if (stream && fclose(stream)) {
         result.success = false;
