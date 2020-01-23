@@ -53,7 +53,10 @@ def check(document):
             # Endpoint overlap suffices for contact. Sweeps can only add pickups.
             first = (566 + speed - 1) // speed
             last = 606 // speed
-            require(0 < first <= last < 128, "no progress or contact window")
+            score = (560 + 60) // speed + 1
+            require(0 < first <= last < score < 128, "no progress or contact window")
+            require(704 >= 144 + 8 and 704 - 128 * speed + 52 < 144 - 8,
+                    "chunk no longer sweeps the complete craft")
             if mode == "collect":
                 for cell_y in range(349, 352):
                     missed = boundary
