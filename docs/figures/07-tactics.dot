@@ -1,0 +1,15 @@
+digraph {
+  graph [label="Revealed course dynamic programming", labelloc=t, fontname="Helvetica", fontsize=16, pad=0.18, rankdir=LR, bgcolor="#f7f7f1"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.07", color="#637566", fillcolor="#e1ebdf", fontcolor="#22322a"];
+  edge [color="#6e7769", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+  n0 [label="Starting ensemble"];
+  n1 [label="Forward exact\nreachable layers"];
+  n2 [label="Recoverable\nterminal states"];
+  n3 [label="Backward value and actions"];
+  n4 [label="Replayed witness"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3;
+  n1 -> n3 [style=dashed];
+  n3 -> n4;
+}

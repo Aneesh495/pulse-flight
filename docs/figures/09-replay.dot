@@ -1,0 +1,14 @@
+digraph {
+  graph [label="Independent archive verification", labelloc=t, fontname="Helvetica", fontsize=16, pad=0.18, rankdir=LR, bgcolor="#f7f7f1"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.07", color="#637566", fillcolor="#e1ebdf", fontcolor="#22322a"];
+  edge [color="#6e7769", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+  n0 [label="Source and workload lock"];
+  n1 [label="File manifest"];
+  n2 [label="Scalar model\nand frozen input"];
+  n3 [label="Recompute\ncounters and state"];
+  n4 [label="Check denominator\nand rollup"];
+  n0 -> n2;
+  n1 -> n2 [style=dashed];
+  n2 -> n3;
+  n3 -> n4;
+}
