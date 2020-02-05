@@ -1,0 +1,15 @@
+digraph {
+  graph [label="Runtime responsibilities", labelloc=t, fontname="Helvetica", fontsize=16, pad=0.18, rankdir=LR, bgcolor="#f7f7f1"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.07", color="#637566", fillcolor="#e1ebdf", fontcolor="#22322a"];
+  edge [color="#6e7769", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+  n0 [label="Course seed"];
+  n1 [label="Native flight"];
+  n2 [label="Browser play and replay"];
+  n3 [label="Independent\nPython verifier"];
+  n4 [label="Raw evidence"];
+  n0 -> n1;
+  n0 -> n2;
+  n1 -> n4;
+  n4 -> n3 [style=dashed];
+  n2 -> n4 [style=dashed];
+}
