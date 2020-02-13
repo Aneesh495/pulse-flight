@@ -51,7 +51,7 @@ arena bench: build
 soak: build
 	$(PYTHON) tools/soaks.py run $(BIN) evidence/soaks
 
-acceptance: test docs arena soak
+acceptance: test docs browser-test arena soak
 	$(PYTHON) tools/evidence.py verify evidence/arena
 	$(PYTHON) tools/soaks.py verify evidence/soaks
 
