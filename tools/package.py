@@ -56,6 +56,7 @@ def prepare(kind, destination, browser_result):
                 (ROOT / "build/arena-verification.json", "arena-verification.json"),
                 (ROOT / "build/acceptance-tests.log", "acceptance-tests.log"),
                 (ROOT / "build/timing-pilot-verification.json", "timing-pilot-verification.json"),
+                (ROOT / "build/timing-pilot-verifier.log", "timing-pilot-verifier.log"),
                 *files_under(ROOT / "build/soak-pilot", "timing-pilot"),
                 *files_under(ROOT / "evidence/arena", "arena"),
                 *files_under(ROOT / "build/demo", "demo"),

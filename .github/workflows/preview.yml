@@ -39,8 +39,15 @@ jobs:
           python3 tools/tactics.py --recover --output build/tactics.json
           make browser-test
           python3 tools/evidence.py verify build/demo
+      - name: Record the short timing diagnostic
+        run: |
           python3 tools/soaks.py run build/pulse-flight build/soak-pilot --profile pilot
-          python3 tools/soaks.py verify build/soak-pilot | tee build/timing-pilot-verification.json
+          if python3 tools/soaks.py verify build/soak-pilot > build/timing-pilot-verification.json 2> build/timing-pilot-verifier.log; then
+            cat build/timing-pilot-verification.json
+          else
+            cat build/timing-pilot-verifier.log
+            printf '{"profile":"pilot","status":"failed"}\n' > build/timing-pilot-verification.json
+          fi
       - name: Preserve failed or complete workload data
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -48,7 +55,8 @@ jobs:
           name: raw-workload
           path: |
             build/acceptance-tests.log
-            build/soak-pilot
+            build/soak-pilot*
+            build/timing-pilot-*
             build/arena-verification.*
             build/browser
             evidence/arena
