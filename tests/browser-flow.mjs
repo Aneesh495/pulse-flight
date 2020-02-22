@@ -23,10 +23,13 @@ for (const candidate of candidates) {
 assert(executable, "Set CHROME to the path of a Chromium executable");
 await mkdir(output, {recursive: true});
 const profile = await mkdtemp(path.join(os.tmpdir(), "pulse-chrome-"));
+const runnerFlags = process.platform === "linux" && process.env.GITHUB_ACTIONS === "true"
+  ? ["--disable-dev-shm-usage", "--no-sandbox"]
+  : [];
 const child = spawn(executable, ["--headless=new", "--remote-debugging-port=0",
   "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
   "--disable-component-update", "--disable-sync", "--no-proxy-server",
-  "--user-data-dir=" + profile, "about:blank"], {stdio: ["ignore", "ignore", "pipe"]});
+  ...runnerFlags, "--user-data-dir=" + profile, "about:blank"], {stdio: ["ignore", "ignore", "pipe"]});
 let chromeLog = "";
 child.stderr.on("data", data => { chromeLog = (chromeLog + data).slice(-8192); });
 let socket;
@@ -52,7 +55,7 @@ async function wait(read, reason, ms = 8000) {
 
 try {
   const port = await wait(async () => (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0],
-                          "Chromium port never appeared");
+                          "Chromium port never appeared (exit " + child.exitCode + ")", 45000);
   const pages = await (await fetch("http://127.0.0.1:" + port + "/json/list")).json();
   socket = new WebSocket(pages.find(tab => tab.type === "page").webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -140,9 +143,15 @@ try {
   assert.equal(await text("#time"), terminalTime);
   await click("#launch");
   await click("#range");
-  await wait(async () => Number.parseInt(await text("#velocity")) <= -6, "pointer pulse");
+  await delay(180);
   await click("#end");
   assert.equal(await text("#stage-status"), "ENDED");
+  await click("#export");
+  const pilotRecord = await wait(async () => (await readdir(output)).find(s => /^pulse-flight-.*\.json$/.test(s)), "pilot export");
+  const pilotPath = path.join(output, pilotRecord);
+  const pilotExport = JSON.parse(await readFile(pilotPath, "utf8"));
+  assert.match(pilotExport.actions, /1/, "pointer pulse was absent from the applied trace");
+  await rm(pilotPath);
   steps.push("Offline startup, keyboard launch, terminal state, pointer pulse and explicit end");
 
   await click('[data-mode="agent"]');
@@ -215,6 +224,7 @@ try {
   }, null, 2) + "\n");
   for (const step of steps) console.log(step);
 } catch (error) {
+  await writeFile(path.join(output, "chrome-failure.log"), chromeLog);
   console.error(chromeLog);
   throw error;
 } finally {
