@@ -5,7 +5,7 @@ PYTHON ?= python3
 BIN = build/pulse-flight
 NATIVE = native/flight.c native/flight.h
 
-.PHONY: browser-test bootstrap doctor build test check-dynamics demo bench arena soak acceptance verify viable docs release clean
+.PHONY: browser-campaign browser-test bootstrap doctor build test check-dynamics demo bench arena soak acceptance verify viable docs release clean
 bootstrap: doctor build
 
 doctor:
@@ -35,6 +35,10 @@ test: check-dynamics viable
 
 browser-test: demo
 	node tests/browser-flow.mjs "$(or $(BROWSER_OUTPUT),build/browser)" "$(or $(DEMO_OUTPUT),build/demo)/demo.json"
+
+browser-campaign: demo
+	node tests/browser-flow.mjs "$(or $(BROWSER_OUTPUT),build/browser)" "$(or $(DEMO_OUTPUT),build/demo)/demo.json" --campaign
+	$(PYTHON) tools/browser_evidence.py "$(or $(BROWSER_OUTPUT),build/browser)/campaign"
 
 viable:
 	mkdir -p build
