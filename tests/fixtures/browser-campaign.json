@@ -1,0 +1,13 @@
+{
+  "schema": "pulse-browser-campaign-1",
+  "rate": 4,
+  "minimum_passes": 8,
+  "cases": [
+    {"id": "transit-exact", "seed": 0, "gravity": 2, "gap": 110, "scroll": 7, "mode": "transit", "sensor": "exact"},
+    {"id": "transit-delayed", "seed": 4294967295, "gravity": 3, "gap": 113, "scroll": 7, "mode": "transit", "sensor": "delayed"},
+    {"id": "collect-exact", "seed": 21, "gravity": 3, "gap": 110, "scroll": 7, "mode": "collect", "sensor": "exact"},
+    {"id": "collect-delayed", "seed": 7390153, "gravity": 2, "gap": 150, "scroll": 7, "mode": "collect", "sensor": "delayed"},
+    {"id": "avoid-exact", "seed": 42, "gravity": 2, "gap": 110, "scroll": 7, "mode": "avoid", "sensor": "exact"},
+    {"id": "avoid-delayed", "seed": 9428783, "gravity": 2, "gap": 110, "scroll": 7, "mode": "avoid", "sensor": "delayed"}
+  ]
+}
