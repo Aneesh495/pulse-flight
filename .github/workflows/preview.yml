@@ -37,8 +37,8 @@ jobs:
           make verify | tee build/arena-verification.log
           tail -n 1 build/arena-verification.log > build/arena-verification.json
           python3 tools/tactics.py --recover --output build/tactics.json
-          make browser-campaign
-          python3 tools/browser_evidence.py build/browser/campaign | tee build/browser-campaign-verification.json
+          make browser-campaign | tee build/browser-campaign.log
+          tail -n 1 build/browser-campaign.log > build/browser-campaign-verification.json
           python3 tools/evidence.py verify build/demo
       - name: Record the short timing diagnostic
         run: |
@@ -97,8 +97,6 @@ jobs:
           gh release create "$TAG" --verify-tag --draft --prerelease --title "Pulse Flight $TAG" --notes-file docs/PREVIEW.md
           gh release upload "$TAG" staging/*.zip staging/SHA256SUMS
           gh release download "$TAG" --dir verified
-          cd verified
-          sha256sum --check SHA256SUMS
-          cd ..
+          python3 tools/check_release.py verified
           gh release edit "$TAG" --draft=false
           test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isPrerelease and (.isDraft | not)')" = true

@@ -20,15 +20,20 @@ Paced native sessions need a host that stays awake for the complete window. Run 
 
 ## Bundle checks
 
-Download the assets listed in the release. Check `SHA256SUMS` using `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. Extract `pulse-flight-evidence.zip` to a new directory. Check out the release tag in the source repository and run:
+Download the assets listed in the release. Check `SHA256SUMS` using `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. Extract `pulse-flight-evidence.zip` to a new directory. Check out the release tag in the source repository and run the following commands. The release check ties the Linux executable, offline browser source, timing pilot and arena to that checkout.
 
 ```sh
+python3 tools/check_release.py /path/to/downloaded/assets
 python3 tools/evidence.py verify /path/to/evidence/arena
 python3 tools/evidence.py verify /path/to/evidence/demo
 python3 tools/check_viable.py /path/to/evidence/viability.json
 python3 tools/soaks.py verify /path/to/evidence/timing-pilot
+python3 tools/negative_timing.py /path/to/evidence/timing-pilot
+python3 tools/browser_evidence.py /path/to/evidence/browser/campaign
 ```
 
 The preview timing pilot uses a 512-tick window. The day session has a distinct frozen record and independent verifier. Use a fresh checkout or a different `DEMO_OUTPUT` to keep prior evidence intact.
 
 If import fails, check the replay schema, maximum action count, version and source. Keep the original file. Generate a fresh replay under the same version or use the corresponding documented tag to examine an older record.
+
+Browser replay version 2 requires the control origin and event log written by the game. Import accepts version 1 native demos and validates the lifecycle when a version 1 browser export supplies it. A paused flight cannot advance ticks until a resume event is recorded. The replay format stores simulation history; continuous real time is checked by the paced native verifier.
