@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {spawn, spawnSync} from "node:child_process";
-import {access, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from "node:fs/promises";
+import {access, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import {setTimeout as delay} from "node:timers/promises";
@@ -9,6 +9,7 @@ import {fileURLToPath, pathToFileURL} from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const output = path.resolve(process.argv[2]);
 const replay = path.resolve(process.argv[3]);
+const campaignRequested = process.argv.includes("--campaign");
 const entry = pathToFileURL(path.join(root, "web/index.html")).href;
 const candidates = [process.env.CHROME, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/microsoft-edge"].filter(Boolean);
@@ -173,16 +174,28 @@ try {
   assert.equal(await text("#time"), held);
   await click("#pause");
   await wait(async () => await text("#time") !== held, "resume did not advance");
+  await evaluate("(() => { const until = performance.now() + 1250; while (performance.now() < until) {} })()");
+  await wait(async () => await text("#stage-status") === "PAUSED" &&
+    (await text("#message")).includes("timing interruption"), "blocked frame must interrupt flight");
+  await click("#pause");
   await click("#end");
   await click("#export");
   const downloaded = await wait(async () => (await readdir(output)).find(s => /^pulse-flight-.*\.json$/.test(s)), "record download");
   const exportPath = path.join(output, downloaded);
   const exported = JSON.parse(await readFile(exportPath, "utf8"));
   assert(exported.segmented && exported.events.some(e => e.kind === "pause"));
-  assert(exported.events.some(e => e.kind === "resume"));
+  assert.deepEqual(exported.events.map(e => e.kind), ["launch", "rate", "pause", "resume", "timing", "resume", "end"]);
   await load(exportPath);
   await wait(async () => (await text("#message")).includes("Segment recorded"), "segmented replay import");
-  steps.push("Frame-only collection at changed parameters, mode-switch refusal, pause, resume and export/import");
+  steps.push("Frame-only collection, pause and resume, and recorded interruption after an injected long frame");
+
+  const invalidLifecycle = path.join(output, "invalid-lifecycle.json");
+  const altered = {...exported, events: exported.events.filter(e => e.kind !== "timing")};
+  await writeFile(invalidLifecycle, JSON.stringify(altered));
+  await load(invalidLifecycle);
+  await wait(async () => (await text("#message")).includes("lifecycle"), "invalid resume acceptance");
+  await rm(invalidLifecycle);
+  steps.push("Export and import survived a real interruption; a resume without its pause was rejected");
 
   await load(replay);
   await wait(async () => await text("#message") === "Replay verified.", "native replay import");
@@ -208,6 +221,39 @@ try {
   await wait(async () => Number(await text("#gates")) >= 2, "frame agent avoidance progress");
   assert.equal(await text("#cells"), "00");
   await click("#end");
+  if (campaignRequested) {
+    const specification = JSON.parse(await readFile(path.join(root, "tests/fixtures/browser-campaign.json"), "utf8"));
+    const campaign = path.join(output, "campaign");
+    await mkdir(campaign);
+    const caseResults = [];
+    for (const test of specification.cases) {
+      await set("#objective", test.mode);
+      await set("#gravity", test.gravity);
+      await set("#gap", test.gap);
+      await set("#seed", test.seed);
+      await set("#sensor", test.sensor);
+      await set("#rate", specification.rate, "change");
+      const filesBefore = new Set(await readdir(output));
+      const started = performance.now();
+      await click("#launch");
+      await wait(async () => Number(await text("#gates")) >= specification.minimum_passes,
+                 test.id + " did not make sufficient progress", 30000);
+      await click("#end");
+      await click("#export");
+      const file = await wait(async () => (await readdir(output)).find(
+        name => /^pulse-flight-.*\.json$/.test(name) && !filesBefore.has(name)
+      ), test.id + " export missing");
+      await rename(path.join(output, file), path.join(campaign, test.id + ".json"));
+      caseResults.push({id: test.id, elapsed_ms: Math.round(performance.now() - started)});
+    }
+    const source = spawnSync("git", ["rev-parse", "HEAD"], {encoding: "utf8"});
+    assert.equal(source.status, 0);
+    await writeFile(path.join(campaign, "run.json"), JSON.stringify({
+      schema: specification.schema, source: source.stdout.trim(), rate: specification.rate,
+      browser: (await send("Browser.getVersion")).product, cases: caseResults
+    }, null, 2) + "\n");
+    steps.push("Six offline rendered-frame cases exported for scalar replay");
+  }
   await size(390, 844, true);
   await send("Page.reload");
   await wait(async () => await text("#stage-status") === "STANDBY", "clean reload");
