@@ -37,17 +37,14 @@ jobs:
           make verify | tee build/arena-verification.log
           tail -n 1 build/arena-verification.log > build/arena-verification.json
           python3 tools/tactics.py --recover --output build/tactics.json
-          make browser-test
+          make browser-campaign
+          python3 tools/browser_evidence.py build/browser/campaign | tee build/browser-campaign-verification.json
           python3 tools/evidence.py verify build/demo
       - name: Record the short timing diagnostic
         run: |
           python3 tools/soaks.py run build/pulse-flight build/soak-pilot --profile pilot
-          if python3 tools/soaks.py verify build/soak-pilot > build/timing-pilot-verification.json 2> build/timing-pilot-verifier.log; then
-            cat build/timing-pilot-verification.json
-          else
-            cat build/timing-pilot-verifier.log
-            printf '{"profile":"pilot","status":"failed"}\n' > build/timing-pilot-verification.json
-          fi
+          python3 tools/soaks.py verify build/soak-pilot 2> build/timing-pilot-verifier.log | tee build/timing-pilot-verification.json
+          python3 tools/negative_timing.py build/soak-pilot | tee build/timing-pilot-negative.json
       - name: Preserve failed or complete workload data
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -59,6 +56,7 @@ jobs:
             build/timing-pilot-*
             build/arena-verification.*
             build/browser
+            build/browser-campaign-verification.json
             evidence/arena
           retention-days: 3
       - run: python3 tools/package.py offline dist/offline

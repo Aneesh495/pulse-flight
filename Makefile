@@ -5,7 +5,7 @@ PYTHON ?= python3
 BIN = build/pulse-flight
 NATIVE = native/flight.c native/flight.h
 
-.PHONY: browser-campaign browser-test bootstrap doctor build test check-dynamics demo bench arena soak acceptance verify viable docs release clean
+.PHONY: browser-campaign browser-test bootstrap doctor build test check-dynamics demo bench arena soak timing-pilot acceptance verify viable docs release clean
 bootstrap: doctor build
 
 doctor:
@@ -46,7 +46,11 @@ viable:
 	$(PYTHON) tools/check_viable.py build/viability.json
 
 demo: build
-	$(PYTHON) tools/evidence.py demo $(BIN) "$(or $(DEMO_OUTPUT),build/demo)"
+	@if test -d "$(or $(DEMO_OUTPUT),build/demo)"; then \
+	  $(PYTHON) tools/evidence.py verify "$(or $(DEMO_OUTPUT),build/demo)"; \
+	else \
+	  $(PYTHON) tools/evidence.py demo $(BIN) "$(or $(DEMO_OUTPUT),build/demo)"; \
+	fi
 	@echo "Open web/index.html and import $(or $(DEMO_OUTPUT),build/demo)/demo.json to reproduce the run."
 
 arena bench: build
@@ -55,8 +59,14 @@ arena bench: build
 soak: build
 	$(PYTHON) tools/soaks.py run $(BIN) evidence/soaks
 
-acceptance: test docs browser-test arena soak
+timing-pilot: build
+	$(PYTHON) tools/soaks.py run $(BIN) "$(or $(TIMING_OUTPUT),build/soak-pilot)" --profile pilot
+	$(PYTHON) tools/soaks.py verify "$(or $(TIMING_OUTPUT),build/soak-pilot)"
+	$(PYTHON) tools/negative_timing.py "$(or $(TIMING_OUTPUT),build/soak-pilot)"
+
+acceptance: test docs browser-campaign arena
 	$(PYTHON) tools/evidence.py verify evidence/arena
+	$(MAKE) soak
 	$(PYTHON) tools/soaks.py verify evidence/soaks
 
 verify:
