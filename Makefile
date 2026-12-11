@@ -34,7 +34,7 @@ test: check-dynamics viable
 	$(PYTHON) tools/negative.py "$$stage/pilot" && rm -r "$$stage"
 
 browser-test: demo
-	node tests/browser-flow.mjs "$(or $(BROWSER_OUTPUT),build/browser)" build/demo/demo.json
+	node tests/browser-flow.mjs "$(or $(BROWSER_OUTPUT),build/browser)" "$(or $(DEMO_OUTPUT),build/demo)/demo.json"
 
 viable:
 	mkdir -p build
