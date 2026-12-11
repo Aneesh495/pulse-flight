@@ -61,9 +61,19 @@ static void encode(unsigned char *out, uint64_t value) {
     }
 }
 
-bool pf_clock_step(PfClock *clock, unsigned tick, bool pulse) {
-    uint64_t deadline = clock->start + (uint64_t)tick * SECOND / PF_RATE;
-    if (!wait_until(deadline, &clock->end)) {
+static uint64_t deadline_for(const PfClock *clock, unsigned tick) {
+    return clock->start + (uint64_t)tick * SECOND / PF_RATE;
+}
+
+bool pf_clock_wait(const PfClock *clock, unsigned tick) {
+    uint64_t now;
+    return wait_until(deadline_for(clock, tick), &now);
+}
+
+bool pf_clock_record(PfClock *clock, unsigned tick, bool pulse) {
+    uint64_t deadline = deadline_for(clock, tick);
+    clock->end = nanoseconds(CLOCK_MONOTONIC);
+    if (clock->end < deadline) {
         return false;
     }
     clock->wall_end = nanoseconds(CLOCK_REALTIME);
