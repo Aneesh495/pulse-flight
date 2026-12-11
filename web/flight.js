@@ -126,8 +126,59 @@
     };
   }
 
+  const interruptions = new Set(["pause", "disconnect", "timing", "rate"]);
+
+  function isSegmented(events) {
+    return events.some(event => interruptions.has(event.kind));
+  }
+
+  function checkLifecycle(input, actual) {
+    const events = input.events;
+    if (events === undefined && input.controller === undefined && input.schema === "pulse-replay-1") {
+      return;
+    }
+    const reject = () => { throw new Error("Replay lifecycle did not match its inputs."); };
+    if (!Array.isArray(events) || !events.length || events.length > 16000 ||
+        !["human", "rendered-marker"].includes(input.controller) ||
+        events[0]?.kind !== "launch" || events[0]?.tick !== 0) {
+      reject();
+    }
+    let status = "running";
+    let previous = 0;
+    let terminal = null;
+    for (const event of events.slice(1)) {
+      if (!event || !Number.isInteger(event.tick) || event.tick < previous ||
+          event.tick > actual.ticks || terminal || (status === "paused" && event.tick !== previous)) {
+        reject();
+      }
+      const {kind, tick} = event;
+      if (kind === "rate") {
+        if (input.controller !== "rendered-marker") reject();
+      } else if (interruptions.has(kind)) {
+        if (status !== "running") reject();
+        status = "paused";
+      } else if (kind === "resume") {
+        if (status !== "paused") reject();
+        status = "running";
+      } else if (["end", "dead", "ended"].includes(kind)) {
+        if (tick !== actual.ticks || (kind !== "end" && status !== "running")) reject();
+        terminal = kind;
+      } else {
+        reject();
+      }
+      previous = tick;
+    }
+    const died = actual.cause !== "alive";
+    const complete = actual.ticks === LIMIT && !died;
+    if ((terminal === "dead") !== died || (terminal === "ended") !== complete ||
+        (status === "paused" && previous !== actual.ticks) ||
+        input.segmented !== isSegmented(events)) {
+      reject();
+    }
+  }
+
   function importReplay(input) {
-    if (!input || input.schema !== "pulse-replay-1" ||
+    if (!input || !["pulse-replay-1", "pulse-replay-2"].includes(input.schema) ||
         typeof input.actions !== "string" || input.actions.length > LIMIT ||
         !/^[01]*$/.test(input.actions) || typeof input.segmented !== "boolean") {
       throw new Error("Invalid or oversized replay.");
@@ -143,6 +194,7 @@
     if (!input.outcome || Object.keys(actual).some(k => input.outcome[k] !== actual[k])) {
       throw new Error("Replay outcome did not match its inputs.");
     }
+    checkLifecycle(input, actual);
     function seek(tick) {
       if (!Number.isInteger(tick) || tick < 0 || tick > actual.ticks) throw new Error("Invalid playhead.");
       const state = {...checkpoints[Math.floor(tick / 512)]};
@@ -153,7 +205,7 @@
   }
 
   const api = {WIDTH, HEIGHT, RATE, PERIOD, LIMIT, CENTER_X, defaultConfig, config, mix,
-    gate, intersects, velocity, start, step, outcome, sensor, importReplay};
+    gate, intersects, velocity, start, step, outcome, sensor, isSegmented, importReplay};
   if (typeof module === "object") module.exports = api;
   else globalThis.Flight = api;
 }());

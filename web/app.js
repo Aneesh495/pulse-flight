@@ -23,10 +23,6 @@
     $("message").textContent = text;
   }
 
-  function segmented() {
-    return session.events.some(e => ["pause", "disconnect", "timing", "rate"].includes(e.kind));
-  }
-
   function event(kind) {
     session.events.push({kind, tick: session.state.tick});
   }
@@ -48,7 +44,7 @@
     $("gap-value").textContent = $("gap").valueAsNumber * 2 + " u";
     const certified = [2, 3].includes(session.cfg.gravity) && session.cfg.gap >= 110;
     $("profile").textContent = certified ? "Certified controller parameters" : "Experimental controller parameters";
-    if (agent && segmented()) $("profile").textContent += " · Segmented flight";
+    if (agent && Flight.isSegmented(session.events)) $("profile").textContent += " · Segmented flight";
   }
 
   function update() {
@@ -229,8 +225,8 @@
 
   function dump() {
     const doc = {
-      schema: "pulse-replay-1", actions: session.actions.join(""), config: session.cfg,
-      outcome: Flight.outcome(session.state), segmented: segmented(), events: session.events,
+      schema: "pulse-replay-2", actions: session.actions.join(""), config: session.cfg,
+      outcome: Flight.outcome(session.state), segmented: Flight.isSegmented(session.events), events: session.events,
       controller: session.mode === "agent" ? "rendered-marker" : "human"
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(doc) + "\n"], {type: "application/json"}));

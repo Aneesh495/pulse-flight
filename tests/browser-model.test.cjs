@@ -32,3 +32,32 @@ for (const mode of ["transit", "collect", "avoid"]) {
     });
   }
 }
+
+test("recorded browser lifecycle must agree with the replay and its segmentation", () => {
+  const cfg = flight.defaultConfig;
+  const state = flight.start();
+  const actions = "000000";
+  for (const pulse of actions) flight.step(cfg, state, pulse === "1");
+  const launch = {kind: "launch", tick: 0};
+  const pause = {kind: "pause", tick: 3};
+  const resume = {kind: "resume", tick: 3};
+  const end = {kind: "end", tick: 6};
+  const valid = {schema: "pulse-replay-2", config: cfg, outcome: flight.outcome(state),
+    actions, events: [launch, pause, resume, end], segmented: true, controller: "human"};
+  assert.equal(flight.importReplay(valid).seek(6).tick, 6);
+  assert.equal(flight.importReplay({...valid, schema: "pulse-replay-1"}).outcome.ticks, 6);
+  assert.equal(flight.importReplay({...valid, events: [launch, {kind: "pause", tick: 6}]}).outcome.ticks, 6);
+  for (const change of [
+    {events: undefined, controller: undefined},
+    {segmented: false},
+    {events: [launch, resume, end]},
+    {events: [launch, pause, {kind: "resume", tick: 4}, end]},
+    {events: [launch, pause]},
+    {events: [launch, pause, resume, {kind: "end", tick: 5}]},
+    {events: [launch, pause, resume, {kind: "dead", tick: 6}]},
+    {events: [launch, pause, resume, end, end]},
+    {events: [launch, {kind: "rate", tick: 0}, end]}
+  ]) {
+    assert.throws(() => flight.importReplay({...valid, ...change}), /lifecycle/);
+  }
+});
