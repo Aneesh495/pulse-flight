@@ -1,0 +1,64 @@
+CC ?= cc
+CFLAGS ?= -O3
+CFLAGS += -std=c17 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Wpedantic -Werror
+PYTHON ?= python3
+BIN = build/pulse-flight
+NATIVE = native/flight.c native/flight.h
+
+.PHONY: bootstrap doctor build test check-dynamics demo bench arena soak acceptance verify viable docs release clean
+bootstrap: doctor build
+
+doctor:
+	@command -v "$(CC)" "$(PYTHON)" git node
+	@df -k .
+
+build: $(BIN)
+
+$(BIN): $(NATIVE) native/main.c native/soak.c native/soak.h
+	mkdir -p build
+	$(CC) $(CFLAGS) native/main.c native/flight.c native/soak.c -o $@
+
+build/test-flight: $(NATIVE) tests/flight.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -Inative tests/flight.c native/flight.c -o $@
+
+check-dynamics: build/test-flight $(BIN)
+	build/test-flight
+	node --test tests/browser-model.test.cjs
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+test: check-dynamics viable
+	$(PYTHON) tools/evidence.py pilot $(BIN) build/pilot
+	$(PYTHON) tools/evidence.py verify build/pilot
+	$(PYTHON) tools/negative.py build/pilot
+
+viable:
+	mkdir -p build
+	$(PYTHON) tools/viable.py build/viability.json
+	$(PYTHON) tools/check_viable.py build/viability.json
+
+demo: build
+	$(PYTHON) tools/evidence.py demo $(BIN) build/demo
+	@echo "Open web/index.html and import build/demo/demo.json to reproduce the run."
+
+arena bench: build
+	$(PYTHON) tools/evidence.py arena $(BIN) evidence/arena
+
+soak: build
+	$(PYTHON) tools/soaks.py run $(BIN) evidence/soaks
+
+acceptance: test docs arena soak
+	$(PYTHON) tools/evidence.py verify evidence/arena
+	$(PYTHON) tools/soaks.py verify evidence/soaks
+
+verify:
+	$(PYTHON) tools/evidence.py verify "$(or $(BUNDLE),evidence/arena)"
+
+docs:
+	$(PYTHON) tools/render_docs.py
+
+release: test docs
+	$(PYTHON) tools/package.py
+
+clean:
+	rm -rf build
