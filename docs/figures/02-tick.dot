@@ -1,0 +1,16 @@
+digraph {
+  graph [label="Tick ordering", labelloc=t, fontname="Helvetica", fontsize=16, pad=0.18, rankdir=LR, bgcolor="#f7f7f1"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.07", color="#637566", fillcolor="#e1ebdf", fontcolor="#22322a"];
+  edge [color="#6e7769", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+  n0 [label="Sample pulse"];
+  n1 [label="Integrate velocity and y"];
+  n2 [label="Test swept collision"];
+  n3 [label="Score and pick up"];
+  n4 [label="Freeze terminal tick"];
+  n5 [label="Advance to next tick"];
+  n0 -> n1;
+  n1 -> n2;
+  n2 -> n3 [label="clear"];
+  n2 -> n4 [label="contact"];
+  n3 -> n5;
+}
