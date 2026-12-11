@@ -30,6 +30,8 @@ Import `build/demo/demo.json` in the game. The native demonstration runs seed 42
 | `make check-dynamics` | Swept-contact oracle, cross-runtime parity, and domain tests |
 | `make viable` | Generate and independently check 12 finite safe-continuation sets |
 | `python3 tools/tactics.py --recover` | Solve a revealed chunk and emit witnesses and velocity bounds |
+| `make browser-campaign` | Run six offline frame-agent scenarios and independently replay their applied inputs |
+| `make timing-pilot` | Verify a short measured run and exercise six timing rejection cases |
 | `make arena` or `make bench` | Run 12,000 scenarios and attempt 11,520,000 ticks |
 | `make verify BUNDLE=evidence/arena` | Recheck the frozen run bundle with an independent scalar engine |
 | `make soak` | Run three paced 24-hour sessions on an awake host |
