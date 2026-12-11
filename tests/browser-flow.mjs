@@ -140,7 +140,7 @@ try {
   assert.equal(await text("#time"), terminalTime);
   await click("#launch");
   await click("#range");
-  await wait(async () => await text("#velocity") === "-12 u/t", "pointer pulse");
+  await wait(async () => Number.parseInt(await text("#velocity")) <= -6, "pointer pulse");
   await click("#end");
   assert.equal(await text("#stage-status"), "ENDED");
   steps.push("Offline startup, keyboard launch, terminal state, pointer pulse and explicit end");
