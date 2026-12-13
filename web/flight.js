@@ -183,14 +183,15 @@
         !/^[01]*$/.test(input.actions) || typeof input.segmented !== "boolean") {
       throw new Error("Invalid or oversized replay.");
     }
-    const cfg = config(input.config);
+    const cfg = Object.freeze(config(input.config));
+    const actions = input.actions;
     const final = start(), checkpoints = [start()];
-    for (const action of input.actions) {
+    for (const action of actions) {
       if (final.cause) throw new Error("Replay continues after a collision.");
       step(cfg, final, action === "1");
       if (final.tick % 512 === 0) checkpoints.push({...final});
     }
-    const actual = outcome(final);
+    const actual = Object.freeze(outcome(final));
     if (!input.outcome || Object.keys(actual).some(k => input.outcome[k] !== actual[k])) {
       throw new Error("Replay outcome did not match its inputs.");
     }
@@ -198,10 +199,10 @@
     function seek(tick) {
       if (!Number.isInteger(tick) || tick < 0 || tick > actual.ticks) throw new Error("Invalid playhead.");
       const state = {...checkpoints[Math.floor(tick / 512)]};
-      for (let i = state.tick; i < tick; i++) step(cfg, state, input.actions[i] === "1");
+      for (let i = state.tick; i < tick; i++) step(cfg, state, actions[i] === "1");
       return state;
     }
-    return {config: cfg, actions: input.actions, segmented: input.segmented, seek, outcome: actual};
+    return {config: cfg, actions, segmented: input.segmented, seek, outcome: actual};
   }
 
   const api = {WIDTH, HEIGHT, RATE, PERIOD, LIMIT, CENTER_X, defaultConfig, config, mix,
