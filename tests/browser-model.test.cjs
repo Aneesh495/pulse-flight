@@ -61,3 +61,19 @@ test("recorded browser lifecycle must agree with the replay and its segmentation
     assert.throws(() => flight.importReplay({...valid, ...change}), /lifecycle/);
   }
 });
+
+test("verified replay seeks are independent of later changes to the supplied document", () => {
+  const state = flight.start();
+  const config = {...flight.defaultConfig};
+  const actions = "000001";
+  for (const pulse of actions) flight.step(config, state, pulse === "1");
+  const outcome = flight.outcome(state);
+  const input = {schema: "pulse-replay-1", config, actions, outcome, segmented: false};
+  const replay = flight.importReplay(input);
+  input.actions = "111111";
+  config.gravity = 4;
+  outcome.ticks = 0;
+  assert.equal(replay.actions, actions);
+  assert.equal(replay.config.gravity, flight.defaultConfig.gravity);
+  assert.deepEqual(flight.outcome(replay.seek(6)), replay.outcome);
+});
