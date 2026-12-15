@@ -24,7 +24,7 @@ build/test-flight: $(NATIVE) tests/flight.c
 
 check-dynamics: build/test-flight $(BIN)
 	build/test-flight
-	node --test tests/browser-model.test.cjs
+	node --test tests/browser-model.test.cjs tests/browser-import.test.cjs
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
 
 test: check-dynamics viable
