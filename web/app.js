@@ -12,6 +12,8 @@
     pulse: false, pending: false, next: null, needsDraw: true
   };
 
+  let latestImport = 0;
+
   function params() {
     return Flight.config({
       seed: $("seed").valueAsNumber, gravity: $("gravity").valueAsNumber,
@@ -240,13 +242,16 @@
 
   async function load(file) {
     if (!file) return;
+    const request = ++latestImport;
     if (["running", "paused"].includes(session.status) && session.mode !== "replay") {
       message("End the current flight before importing a replay.");
       return;
     }
     try {
       if (file.size > 160000) throw new Error("Replay exceeds the file size limit.");
-      const replay = Flight.importReplay(JSON.parse(await file.text()));
+      const raw = await file.text();
+      if (request !== latestImport) return;
+      const replay = Flight.importReplay(JSON.parse(raw));
       if (["running", "paused"].includes(session.status) && session.mode !== "replay") {
         throw new Error("End the current flight before importing a replay.");
       }
@@ -257,7 +262,7 @@
       message("Replay verified" + (session.replay.segmented ? " · Segment recorded" : "") + ".");
       update();
     } catch (error) {
-      message("Import rejected. " + error.message);
+      if (request === latestImport) message("Import rejected. " + error.message);
     }
   }
 
