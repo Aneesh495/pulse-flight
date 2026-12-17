@@ -136,6 +136,26 @@ try {
   await send("Page.navigate", {url: entry});
   await wait(async () => await text("#profile") === "Certified controller parameters", "offline app startup");
   await shot("range.png");
+  await click('[data-mode="replay"]');
+  const deferredReplay = await readFile(replay, "utf8");
+  await evaluate(`(() => {
+    const input = document.querySelector("#replay-file");
+    const file = new File([${JSON.stringify(deferredReplay)}], "slow-replay.json");
+    const contents = ${JSON.stringify(deferredReplay)};
+    file.text = () => new Promise(resolve => {
+      window.finishReplayRead = () => resolve(contents);
+    });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", {bubbles: true}));
+  })()`);
+  await click('[data-mode="pilot"]');
+  await evaluate("window.finishReplayRead(); delete window.finishReplayRead;");
+  assert.equal(await evaluate(`document.querySelector('[data-mode="pilot"]').getAttribute("aria-pressed")`), "true");
+  assert.equal(await text("#overlay-title"), "Ready for launch");
+  assert.equal(await text("#message"), "");
+  steps.push("A slow replay import cannot override a later mode selection");
   await space();
   await wait(async () => await text("#stage-status") === "IN FLIGHT", "keyboard launch");
   await wait(async () => await text("#stage-status") === "CONTACT", "human terminal outcome");

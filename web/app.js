@@ -111,12 +111,14 @@
     });
   }
 
-  function select(mode) {
+  function select(mode, manual = true) {
     if (mode === session.mode) return;
     if (["running", "paused"].includes(session.status) && session.mode !== "replay") {
       message("End the current flight before switching modes.");
       return;
     }
+    // A completed manual mode switch supersedes any pending file read.
+    if (manual) latestImport++;
     reset();
     session.mode = mode;
     if (mode === "replay" && session.replay) session.cfg = session.replay.config;
@@ -256,7 +258,7 @@
         throw new Error("End the current flight before importing a replay.");
       }
       session.replay = replay;
-      select("replay");
+      select("replay", false);
       reset();
       session.cfg = session.replay.config;
       message("Replay verified" + (session.replay.segmented ? " · Segment recorded" : "") + ".");
