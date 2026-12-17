@@ -19,11 +19,16 @@ function harness() {
   Object.assign(get("gap"), {valueAsNumber: Flight.defaultConfig.gap});
   get("objective").value = Flight.defaultConfig.mode;
   get("sensor").value = Flight.defaultConfig.sensor;
+  const tabs = ["pilot", "agent", "replay"].map(mode => Object.assign(get(mode), {
+    dataset: {mode},
+    setAttribute(name, value) { this[name] = String(value); }
+  }));
   vm.runInNewContext(app, {
     Flight, FlightView: {create: () => ({})}, requestAnimationFrame() {},
-    document: {getElementById: get, querySelectorAll: () => [], addEventListener() {}}
+    document: {getElementById: get, querySelectorAll: () => tabs, addEventListener() {}}
   });
   return {
+    select: mode => get(mode).handlers.click(),
     pick: file => get("replay-file").handlers.change({target: {files: [file]}}),
     get
   };
@@ -65,4 +70,17 @@ test("a rejected newer file does not let an older read commit afterward", async 
   await previous;
   assert.equal(get("seek-row").hidden, true);
   assert.equal(get("message").textContent, rejection);
+});
+
+test("an unfinished replay read cannot override a later mode selection", async () => {
+  const {pick, get, select} = harness();
+  select("replay");
+  let release;
+  const pending = pick({size: 100, text: () => new Promise(resolve => { release = resolve; })});
+  select("pilot");
+  release(replay(5));
+  await pending;
+  assert.equal(get("pilot")["aria-pressed"], "true");
+  assert.equal(get("overlay-title").textContent, "Ready for launch");
+  assert.equal(get("message").textContent, "");
 });
