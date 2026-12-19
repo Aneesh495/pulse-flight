@@ -1,4 +1,5 @@
 """Independent checker for every edge, all shears and arbitrary chunk composition."""
+import argparse
 import itertools
 import json
 from pathlib import Path
@@ -73,6 +74,20 @@ def check(document):
     return summaries
 
 
-if __name__ == "__main__":
-    for key, states, boundary, clearance in check(json.loads(Path(sys.argv[1]).read_text())):
+def main(argv):
+    parser = argparse.ArgumentParser(description="Check a Pulse Flight viability proof.")
+    parser.add_argument("proof", type=Path, help="viability proof JSON written by tools/viable.py")
+    args = parser.parse_args(argv)
+    try:
+        document = json.loads(args.proof.read_text())
+        summaries = check(document)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"check_viable: cannot check {args.proof}: {error}", file=sys.stderr)
+        return 1
+    for key, states, boundary, clearance in summaries:
         print(f"{key}: {states} states, {boundary} chunk-boundary states, {clearance} clearance")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
