@@ -1,4 +1,5 @@
 """Exercise real rejection of structurally valid, rehashed mutations."""
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -47,5 +48,24 @@ def main(source):
             print(f"{label}: {result.stderr.strip()}")
 
 
+def cli(argv):
+    parser = argparse.ArgumentParser(description="Check that rehashed mutations of an evidence bundle are rejected.")
+    parser.add_argument("bundle", type=Path, help="pilot evidence bundle written by tools/evidence.py")
+    args = parser.parse_args(argv)
+    source = args.bundle.resolve()
+    if not source.is_dir():
+        print(f"negative: evidence bundle not found: {args.bundle}", file=sys.stderr)
+        return 1
+    if not (source / "run.json").is_file():
+        print(f"negative: {args.bundle} is not an evidence bundle (no run.json)", file=sys.stderr)
+        return 1
+    try:
+        main(source)
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        print(f"negative: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    sys.exit(cli(sys.argv[1:]))
