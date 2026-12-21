@@ -49,6 +49,13 @@ class ToolInputErrorTests(unittest.TestCase):
             self.assertEqual(result.stderr.strip(), f"negative: {tmp} is not an evidence bundle (no run.json)")
             self.assertNotIn("Traceback", result.stderr)
 
+    def test_manifest_without_packages_explains_the_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run("package.py", "manifest", tmp)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(result.stderr.strip(), "package: missing package assets")
+            self.assertFalse((Path(tmp) / "SHA256SUMS").exists())
+
     def test_valid_viability_proof_still_checks(self):
         proof = ROOT / "build" / "viability.json"
         if not proof.is_file():
