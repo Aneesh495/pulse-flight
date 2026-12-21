@@ -4,6 +4,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import sys
 import zipfile
 
 from evidence import ROOT, demand, git, hashfile, staged, write
@@ -81,11 +82,15 @@ def main():
     parser.add_argument("--browser-result", type=Path)
     args = parser.parse_args()
     if args.kind == "manifest":
-        release_manifest(args.directory)
+        try:
+            release_manifest(args.directory)
+        except (OSError, ValueError) as error:
+            print(f"package: {error}", file=sys.stderr)
+            return 1
     else:
         prepare(args.kind, args.directory, args.browser_result)
         print(f"Packaged {args.kind} in {args.directory}")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
