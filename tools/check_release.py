@@ -37,6 +37,8 @@ def check(directory):
     for name in sorted(ARCHIVES, key=lambda name: name.endswith("evidence.zip")):
         with ZipFile(directory / name) as archive:
             demand(len(set(archive.namelist())) == len(archive.namelist()), f"duplicate archive member in {name}")
+            corrupt = archive.testzip()
+            demand(corrupt is None, f"corrupt archive member in {name}: {corrupt}")
             identity = json.loads(archive.read("build-identity.json"))
             demand(identity["source"] == source, f"archive source mismatch: {name}")
             if name == "pulse-flight-linux-x86_64.zip":
