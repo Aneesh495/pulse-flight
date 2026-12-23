@@ -56,6 +56,16 @@ class ReleaseArchiveTests(unittest.TestCase):
             with patch.object(check_release, "git", fake_git), patch.object(check_release, "ROOT", directory):
                 self.assertEqual(len(check_release.check(directory)["verified_archives"]), 4)
                 path = directory / "pulse-flight-darwin-arm64.zip"
+                original = path.read_bytes()
+                for damaged in ({}, {"pulse-flight": b""}):
+                    with ZipFile(path, "w", compression=ZIP_STORED) as archive:
+                        archive.writestr("build-identity.json", json.dumps({"source": source}))
+                        for member, data in damaged.items():
+                            archive.writestr(member, data)
+                    manifest()
+                    with self.assertRaisesRegex(ValueError, "missing or empty native executable"):
+                        check_release.check(directory)
+                path.write_bytes(original)
                 data = bytearray(path.read_bytes())
                 data[data.index(mac_binary)] ^= 1
                 path.write_bytes(data)
