@@ -41,6 +41,11 @@ def check(directory):
             demand(corrupt is None, f"corrupt archive member in {name}: {corrupt}")
             identity = json.loads(archive.read("build-identity.json"))
             demand(identity["source"] == source, f"archive source mismatch: {name}")
+            if name in ("pulse-flight-linux-x86_64.zip", "pulse-flight-darwin-arm64.zip"):
+                demand("pulse-flight" in archive.namelist()
+                       and not archive.getinfo("pulse-flight").is_dir()
+                       and archive.getinfo("pulse-flight").file_size > 0,
+                       f"missing or empty native executable: {name}")
             if name == "pulse-flight-linux-x86_64.zip":
                 with archive.open("pulse-flight") as binary:
                     linux_hash = file_digest(binary, "sha256").hexdigest()
