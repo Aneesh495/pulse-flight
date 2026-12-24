@@ -130,13 +130,20 @@ class Replay:
         )))
 
     def run(self, ticks, actions=None):
-        if not 0 <= ticks <= LIMIT:
+        if type(ticks) is not int or not 0 <= ticks <= LIMIT:
             raise ValueError("invalid replay length")
+        consumed = 0
         for i in range(ticks):
             pulse = self.expected_action()
-            if actions is not None and actions[i] != 48 + pulse:
-                raise ValueError(f"controller action mismatch at tick {i}")
+            if actions is not None:
+                if i >= len(actions):
+                    raise ValueError(f"pulse record ends before tick {i}")
+                if actions[i] != 48 + pulse:
+                    raise ValueError(f"controller action mismatch at tick {i}")
             self.advance(pulse)
+            consumed += 1
             if self.cause:
                 break
+        if actions is not None and len(actions) != consumed:
+            raise ValueError("pulse record continues after replay")
         return self.outcome()
