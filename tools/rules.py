@@ -98,7 +98,8 @@ class Replay:
         return v >= 0 and obs >= TARGET[self.config.mode]
 
     def advance(self, action):
-        if self.cause or self.tick == LIMIT or action not in (0, 1):
+        if (self.cause or self.tick == LIMIT or type(action) not in (int, bool)
+                or action not in (0, 1)):
             raise ValueError("action beyond terminal state or illegal action")
         cfg = self.config
         phase = self.tick % PERIOD
